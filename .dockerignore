@@ -1,0 +1,10 @@
+.env*
+.venv
+node_modules
+assets
+data
+roms
+**/*.gba
+**/*.sav
+**/__pycache__
+.git

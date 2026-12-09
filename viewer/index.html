@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Voice Plays GBA</title>
+  <link rel="stylesheet" href="/viewer.css">
+  <script type="module" src="/viewer.js"></script>
+</head>
+<body>
+  <main>
+    <header class="title">
+      <h1>Voice Plays GBA</h1>
+      <p id="status" role="status">Connecting to the game…</p>
+    </header>
+    <div id="mount">
+      <div id="screen">
+        <video id="game" autoplay muted playsinline aria-label="Shared gameplay"></video>
+        <p id="overlay">Connecting…</p>
+      </div>
+    </div>
+    <div class="toolbar">
+      <button id="float" type="button" disabled>Float window</button>
+      <button id="sound" type="button" disabled>Unmute game</button>
+    </div>
+    <p id="command"></p>
+  </main>
+</body>
+</html>
