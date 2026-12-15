@@ -15,7 +15,7 @@ Pokémon Emerald and FireRed are the intended games. A new ROM-specific data dir
    ```
 
 4. Put your legally obtained `.gba` file in `roms`. Edit `.env` and set `ROM_PATH`, `DISCORD_TOKEN`, `DISCORD_GUILD_ID`, `DISCORD_VOICE_CHANNEL_ID`, and at least one of `PLAYER_USER_IDS` or `PLAYER_ROLE_IDS`. For a group on different networks, set up the HTTPS viewer described below. Keep the token in your local `.env`.
-5. Run the bot from the project folder.
+5. Double-click `Start-PokeVoiceBot.bat` in the project folder, or open PowerShell there and run the following command.
 
    ```powershell
    npm.cmd start
@@ -38,7 +38,7 @@ Run `npm.cmd run preview` to verify your own cartridge, save folder, and local v
 | IDs | Turn on **Developer Mode** in Discord's Advanced settings and use **Copy Server ID**, **Copy Channel ID**, and the relevant **Copy User ID** or **Copy Role ID** actions. |
 | Administrators | Users with **Manage Server** or an ID in `ADMIN_USER_IDS` can manage the game. Controllers also need a configured player user ID or role and must opt in from the game channel. |
 
-The bot registers `/pokemon` in the configured guild when it starts. Use its dedicated application token because registration replaces that application's guild commands. The project runs independently of MatamStory. [Discord's bot setup guide](https://docs.discord.com/developers/quick-start/getting-started)
+The bot registers `/pokemon` in the configured guild when it starts. Use its dedicated application token because registration replaces that application's guild commands. [Discord's bot setup guide](https://docs.discord.com/developers/quick-start/getting-started)
 
 ## What runs on the host
 
@@ -54,7 +54,32 @@ Try an existing PC first for **$0 in application or speech API fees**. A dedicat
 
 ## Let friends reach the viewer
 
-The default URL is loopback and works on the host. For a group, publish an HTTPS origin that reaches the viewer. One standard deployment uses [Caddy](https://caddyserver.com/docs/automatic-https) on the same host.
+The default URL is loopback and works on the host. For a group, publish an HTTPS origin that reaches the viewer.
+
+### Tailscale Funnel on Windows
+
+1. Install Tailscale on the PC that runs the bot and sign in. [Tailscale Windows setup](https://tailscale.com/docs/install/windows)
+2. Open Administrator PowerShell and start Funnel. Approve it in your browser if prompted. [Tailscale Funnel setup](https://tailscale.com/docs/features/tailscale-funnel)
+
+   ```powershell
+   & "$env:ProgramFiles\Tailscale\tailscale.exe" funnel --bg 8787
+   ```
+
+3. Set `WATCH_PUBLIC_URL` in your local `.env` to the HTTPS address printed by Funnel. The settings below use the default viewer port.
+
+   ```dotenv
+   WATCH_BIND=127.0.0.1
+   WATCH_PORT=8787
+   WATCH_PUBLIC_URL=https://your-device.your-tailnet.ts.net
+   ```
+
+4. Double-click `Start-PokeVoiceBot.bat` in the project folder. Friends in the game voice channel can run `/pokemon watch` and open the link in Chrome or Edge.
+
+The background Funnel resumes sharing when Tailscale restarts. Keep the host online and start the bot after Windows restarts. [Funnel restart behavior](https://tailscale.com/docs/reference/tailscale-cli/funnel#effects-of-rebooting-and-restarting)
+
+### Caddy reverse proxy
+
+Run Caddy on the same host as the bot. [Caddy automatic HTTPS](https://caddyserver.com/docs/automatic-https)
 
 1. Point a DNS hostname such as `play.example.com` at that host. On a home connection, forward TCP ports **80 and 443** to Caddy if your ISP gives you a routable address. A VPS avoids home NAT restrictions.
 2. Leave `WATCH_BIND=127.0.0.1`, set `WATCH_PUBLIC_URL=https://play.example.com`, and adapt this Caddyfile to your hostname.
