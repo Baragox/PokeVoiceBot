@@ -7,6 +7,9 @@ const command = document.querySelector('#command');
 const floatButton = document.querySelector('#float');
 const sound = document.querySelector('#sound');
 
+// Start playback only after the live buffer has filled.
+video.autoplay = false;
+
 const ticketInUrl = new URLSearchParams(location.hash.slice(1)).get('ticket');
 if (ticketInUrl) {
   sessionStorage.setItem('watchTicket', ticketInUrl);
@@ -20,8 +23,10 @@ let source;
 let pending = [];
 let reconnect = 750;
 let phase = 'idle';
-const LIVE_BUFFER_SECONDS = 0.13;
-const SEEK_BEHIND_SECONDS = 0.36;
+let waitingForBuffer = true;
+const LOW_BUFFER_SECONDS = 0.10;
+const LIVE_BUFFER_SECONDS = 0.35;
+const SEEK_BEHIND_SECONDS = 1.25;
 
 function message(text) {
   status.textContent = text;
@@ -31,6 +36,7 @@ function message(text) {
 
 function clearMedia() {
   pending = [];
+  waitingForBuffer = true;
   source = null;
   media = null;
   if (objectUrl) URL.revokeObjectURL(objectUrl);
@@ -70,12 +76,18 @@ function syncPlayback() {
   if (!ranges.length) return;
   const start = ranges.start(ranges.length - 1);
   const end = ranges.end(ranges.length - 1);
-  const behind = end - video.currentTime;
-  if (video.currentTime < start || behind > SEEK_BEHIND_SECONDS) {
-    video.currentTime = Math.max(start, end - LIVE_BUFFER_SECONDS);
-    video.playbackRate = 1;
-  } else {
-    video.playbackRate = behind > 0.20 ? 1.14 : 1;
+  const position = video.currentTime;
+  const behind = end - position;
+  const tooFarBehind = behind > SEEK_BEHIND_SECONDS;
+
+  if (waitingForBuffer || tooFarBehind) {
+    if (end - start < LIVE_BUFFER_SECONDS) return;
+    if (position < start || position > end || tooFarBehind) {
+      video.currentTime = Math.max(start, end - LIVE_BUFFER_SECONDS);
+    } else if (behind < LIVE_BUFFER_SECONDS) {
+      return;
+    }
+    waitingForBuffer = false;
   }
   if (video.paused) video.play().catch(() => {});
 }
@@ -154,13 +166,23 @@ video.addEventListener('loadeddata', () => {
   floatButton.disabled = !('documentPictureInPicture' in window || document.pictureInPictureEnabled);
   sound.disabled = false;
 });
+video.addEventListener('waiting', () => {
+  if (!source || video.paused || video.seeking) return;
+  const ranges = video.buffered;
+  const last = ranges.length - 1;
+  if (last >= 0 && video.currentTime >= ranges.start(last) &&
+      ranges.end(last) - video.currentTime >= LOW_BUFFER_SECONDS) return;
+
+  waitingForBuffer = true;
+  video.pause();
+});
 video.addEventListener('error', () => {
   if (media) socket?.close(4000, 'Video decoder reset');
 });
 sound.addEventListener('click', () => {
   video.muted = !video.muted;
   sound.textContent = video.muted ? 'Unmute game' : 'Mute game';
-  if (!video.muted) video.play().catch(() => {});
+  if (!video.muted) syncPlayback();
 });
 floatButton.addEventListener('click', async () => {
   try {
